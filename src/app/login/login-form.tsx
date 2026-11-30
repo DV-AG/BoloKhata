@@ -4,15 +4,30 @@ import { useId, useState } from "react";
 import { useI18n } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { GoogleIcon, MailIcon } from "@/components/ui/icons";
+import { authReason } from "@/lib/auth/auth-reason";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export function LoginForm({ next, initialError }: { next: string; initialError: boolean }) {
+export function LoginForm({
+  next,
+  initialError,
+  initialReason,
+}: {
+  next: string;
+  initialError: boolean;
+  initialReason: string | null;
+}) {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ? t("auth.error") : null);
+  // Supabase's own explanation, shown to help fix setup problems.
+  const [reason, setReason] = useState<string | null>(initialReason);
+  const fail = (message: string, detail?: unknown) => {
+    setError(message);
+    setReason(authReason(detail));
+  };
   const ids = { email: useId(), code: useId() };
   const supabase = getSupabaseBrowserClient();
   const callback = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
@@ -21,12 +36,13 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
     if (!supabase) return;
     setBusy(true);
     setError(null);
+    setReason(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: callback() },
     });
     if (error) {
-      setError(t("auth.error"));
+      fail(t("auth.error"), error.message);
       setBusy(false);
     }
   }
@@ -36,12 +52,13 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
     if (!supabase) return;
     setBusy(true);
     setError(null);
+    setReason(null);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: true, emailRedirectTo: callback() },
     });
     setBusy(false);
-    if (error) setError(error.status === 429 ? t("err.rate_limited") : t("auth.error"));
+    if (error) fail(error.status === 429 ? t("err.rate_limited") : t("auth.error"), error.message);
     else setStage("code");
   }
 
@@ -50,13 +67,14 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
     if (!supabase) return;
     setBusy(true);
     setError(null);
+    setReason(null);
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim(),
       token: code.trim(),
       type: "email",
     });
     if (error) {
-      setError(t("auth.error"));
+      fail(t("auth.error"), error.message);
       setBusy(false);
       return;
     }
@@ -130,9 +148,14 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
       )}
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-owed-soft px-4 py-3">
-          {error}
-        </p>
+        <div role="alert" className="flex flex-col gap-1 rounded-2xl bg-owed-soft px-4 py-3">
+          <p>{error}</p>
+          {reason && (
+            <p className="text-sm text-ink-muted">
+              {t("auth.reason")}: <span className="font-mono">{reason}</span>
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

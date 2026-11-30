@@ -199,6 +199,7 @@ const hinglish = {
   "auth.notConfigured": "Is setup mein sign in chalu nahi hai. Demo dekh sakte hain.",
   "auth.error": "Sign in nahi ho paaya. Dobara koshish karein.",
   "auth.privacy": "Aapka hisaab sirf aapko dikhta hai.",
+  "auth.reason": "Wajah",
 
   // errors
   "err.invalid_amount": "Rakam sahi nahi hai.",
@@ -381,6 +382,7 @@ const hi: Catalog = {
   "auth.notConfigured": "इस सेटअप में साइन इन चालू नहीं है। डेमो देख सकते हैं।",
   "auth.error": "साइन इन नहीं हो पाया। दोबारा कोशिश करें।",
   "auth.privacy": "आपका हिसाब सिर्फ़ आपको दिखता है।",
+  "auth.reason": "कारण",
   "err.invalid_amount": "रकम सही नहीं है।",
   "err.invalid_date": "तारीख़ सही नहीं है।",
   "err.invalid_payload": "कुछ जानकारी सही नहीं है।",
@@ -558,6 +560,7 @@ const en: Catalog = {
   "auth.notConfigured": "Sign-in isn't set up here. You can try the demo.",
   "auth.error": "Couldn't sign you in. Please try again.",
   "auth.privacy": "Only you can see your ledger.",
+  "auth.reason": "Reason",
   "err.invalid_amount": "That amount isn't valid.",
   "err.invalid_date": "That date isn't valid.",
   "err.invalid_payload": "Some details aren't valid.",

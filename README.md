@@ -121,12 +121,14 @@ In the Supabase dashboard, go to _Authentication_:
 
 - **URL configuration:** set _Site URL_ to your app URL. Add redirect URLs:
   `http://localhost:3000/**` and your deployed URL followed by `/**`.
-- **Email code sign-in:** BoloKhata asks for a 6-digit code. The code only appears in the email
-  if the _Magic Link_ template contains `{{ .Token }}`. Editing templates requires **custom SMTP**
-  (_Authentication → Emails → SMTP Settings_). A personal Gmail account with an app password works
-  for a demo: host `smtp.gmail.com`, port `465`, username and sender = your Gmail address,
-  password = the app password. Without custom SMTP, the default email contains a sign-in **link**
-  instead; BoloKhata accepts that too, as long as the link is opened in the same browser.
+- **Email code sign-in:** BoloKhata asks for a 6-digit code. Supabase uses **two** email
+  templates for this: _Confirm signup_ for someone's **first** sign-in, and _Magic Link_ after
+  that. Add `{{ .Token }}` to **both**, otherwise first-time users receive a link instead of a code.
+  Editing templates requires **custom SMTP** (_Authentication → Emails → SMTP Settings_). A personal
+  Gmail account with an app password works for a demo: host `smtp.gmail.com`, port `465`, username
+  and sender = your Gmail address, password = the app password. Without custom SMTP, emails contain
+  a sign-in **link**; BoloKhata accepts that too, as long as the link is opened in the same browser.
+- **If sign-in fails,** the login page now shows Supabase's own reason under the error message.
 - **Google sign-in:**
   1. In Google Cloud Console, create an OAuth client (_APIs & Services → Credentials → OAuth client
      ID → Web application_).
