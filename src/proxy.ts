@@ -1,9 +1,24 @@
 import type { NextRequest } from "next/server";
-import { refreshSupabaseSession } from "@/lib/supabase/session-proxy";
+import { redirectWithCookies, refreshSupabaseSession } from "@/lib/supabase/session-proxy";
+
+const isAppPath = (p: string) => p === "/app" || p.startsWith("/app/");
 
 export async function proxy(request: NextRequest) {
-  // Route protection (redirecting signed-out users) is added in Phase 1.
-  return refreshSupabaseSession(request);
+  const { response, userId, configured } = await refreshSupabaseSession(request);
+  const { pathname, search } = request.nextUrl;
+
+  if (isAppPath(pathname)) {
+    if (!configured) return redirectWithCookies(response, new URL("/demo", request.url));
+    if (!userId) {
+      const login = new URL("/login", request.url);
+      login.searchParams.set("next", pathname + search);
+      return redirectWithCookies(response, login);
+    }
+  }
+  if (pathname === "/login" && userId) {
+    return redirectWithCookies(response, new URL("/app", request.url));
+  }
+  return response;
 }
 
 export const config = {

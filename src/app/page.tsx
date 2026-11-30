@@ -1,125 +1,76 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Logo } from "@/components/brand/logo";
-import { toPublicCapabilities, type PublicCapabilities } from "@/lib/config/env-schema";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { buttonClass } from "@/components/ui/button";
+import { CheckIcon, ScaleIcon, UndoIcon } from "@/components/ui/icons";
 import { getServerConfig } from "@/lib/config/server-config";
+import { translatorFor } from "@/lib/i18n/messages";
+import { getRequestLanguage } from "@/lib/i18n/server";
+import { getSessionUser } from "@/lib/server/session";
 
-/**
- * Phase 0 foundation screen. It shows the brand and which integrations are
- * configured. The real home screen (dashboard + mic) arrives in Phases 1-2.
- */
-export default async function FoundationPage() {
-  await connection(); // read configuration at request time, not build time
-  const caps = toPublicCapabilities(getServerConfig());
+export default async function LandingPage() {
+  await connection();
+  const config = getServerConfig();
+  if (config.supabase.enabled && (await getSessionUser())) redirect("/app");
+  const t = translatorFor(await getRequestLanguage());
 
-  return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 pb-12 pt-8">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <span className="rounded-full bg-marigold-soft px-3 py-1 text-sm font-medium text-ink">
-          Phase 0 preview
-        </span>
-      </header>
-
-      <section className="flex flex-col items-center gap-6 rounded-[var(--radius-card)] bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]">
-        <p className="font-display text-3xl font-bold leading-tight text-ink">
-          Bolo, aur khata
-          <br />
-          likh jaaye.
-        </p>
-        <p className="text-ink-muted">
-          बोलिए, और हिसाब अपने आप लिख जाए। Speak naturally in Hindi, English or Hinglish to record
-          udhaar, payments and expenses.
-        </p>
-
-        <div className="relative my-2 flex size-36 items-center justify-center" aria-hidden="true">
-          <span className="absolute inset-0 rounded-full bg-marigold-soft" />
-          <span className="absolute inset-4 rounded-full bg-marigold/30" />
-          <span className="relative flex size-24 items-center justify-center rounded-full bg-marigold shadow-lg">
-            <MicIcon />
-          </span>
-        </div>
-        <p className="text-sm text-ink-muted">
-          Voice entry is not built yet. It arrives in Phase 2.
-        </p>
-      </section>
-
-      <SetupStatus caps={caps} />
-    </main>
-  );
-}
-
-function SetupStatus({ caps }: { caps: PublicCapabilities }) {
-  const rows: { label: string; on: boolean; onText: string; offText: string }[] = [
-    {
-      label: "Supabase (accounts & saved data)",
-      on: caps.supabase,
-      onText: "Connected",
-      offText: "Not configured",
-    },
-    {
-      label: "Recording entries (server key)",
-      on: caps.recording,
-      onText: "Ready",
-      offText: "Not configured",
-    },
-    { label: "Demo mode", on: caps.demo, onText: "Available", offText: "Disabled" },
-    {
-      label: "Understanding speech (NLU)",
-      on: caps.nlu === "llm",
-      onText: `LLM (${caps.llmProvider})`,
-      offText: "Rule-based (free)",
-    },
-    {
-      label: "Speech recognition",
-      on: caps.serverStt,
-      onText: "Browser + Sarvam",
-      offText: "Browser only",
-    },
+  const features = [
+    { icon: <ScaleIcon />, title: t("landing.f1.title"), body: t("landing.f1.body") },
+    { icon: <CheckIcon />, title: t("landing.f2.title"), body: t("landing.f2.body") },
+    { icon: <UndoIcon />, title: t("landing.f3.title"), body: t("landing.f3.body") },
   ];
 
   return (
-    <section aria-labelledby="setup-heading" className="flex flex-col gap-3">
-      <h2 id="setup-heading" className="font-display text-xl font-semibold">
-        Setup status
-      </h2>
-      <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-        {rows.map((r) => (
-          <li key={r.label} className="flex items-center justify-between gap-4 px-4 py-3">
-            <span>{r.label}</span>
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-medium ${
-                r.on ? "bg-received-soft text-received" : "bg-paper text-ink-muted"
-              }`}
-            >
-              {r.on ? "✓ " : "○ "}
-              {r.on ? r.onText : r.offText}
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 pb-12 pt-6">
+      <header className="flex items-center justify-between gap-3">
+        <Logo />
+        <LanguageSwitcher compact />
+      </header>
+
+      <section className="flex flex-col gap-5 pt-4">
+        <h1 className="font-display text-4xl font-bold leading-tight">{t("app.tagline")}</h1>
+        <p className="text-lg text-ink-muted">{t("app.subtitle")}</p>
+        <div className="flex flex-col gap-3">
+          {config.demo.enabled && (
+            <Link href="/demo" className={buttonClass("accent", "lg")}>
+              {t("landing.tryDemo")}
+            </Link>
+          )}
+          {config.supabase.enabled && (
+            <Link href="/login" className={buttonClass("primary", "lg")}>
+              {t("landing.signIn")}
+            </Link>
+          )}
+        </div>
+        {config.demo.enabled && <p className="text-sm text-ink-muted">{t("landing.demoNote")}</p>}
+      </section>
+
+      <ul className="flex flex-col gap-3">
+        {features.map((f) => (
+          <li
+            key={f.title}
+            className="flex gap-4 rounded-[var(--radius-card)] bg-surface p-4 shadow-[var(--shadow-card)]"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+              {f.icon}
+            </span>
+            <span className="flex flex-col">
+              <span className="font-display text-lg font-semibold">{f.title}</span>
+              <span className="text-ink-muted">{f.body}</span>
             </span>
           </li>
         ))}
       </ul>
-      {caps.warnings.length > 0 && (
-        <ul className="flex flex-col gap-2 text-sm text-ink-muted">
-          {caps.warnings.map((w) => (
-            <li key={w} className="rounded-xl bg-marigold-soft px-3 py-2 text-ink">
-              {w}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
 
-function MicIcon() {
-  return (
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3" fill="var(--color-ink)" />
-      <path
-        d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"
-        stroke="var(--color-ink)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
+      <p className="rounded-2xl bg-marigold-soft px-4 py-3 text-sm">{t("landing.voiceSoon")}</p>
+
+      <footer className="text-center text-sm text-ink-muted">
+        <Link href="/status" className="underline">
+          {t("landing.setupStatus")}
+        </Link>
+      </footer>
+    </main>
   );
 }

@@ -231,4 +231,4 @@ select test.throws($$select count(*) from public.party_balances$$, 'permission d
 select test.throws(format($$select public.commit_pending_action(%L)$$, :'gave1'), 'permission denied', 'anonymous users cannot commit');
 reset role;
 
-select test.ok(true, 'ALL DATABASE TESTS PASSED');
+select test.ok(true, 'LEDGER INTEGRITY TESTS PASSED');

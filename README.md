@@ -6,9 +6,10 @@ BoloKhata is a voice-first, multilingual financial assistant for Indian shopkeep
 micro-business owners. You say _"Ramesh ko dhai hazaar udhaar diye"_ ("I gave Ramesh ₹2,500 on
 credit") and BoloKhata reads it back. It records the entry only when you say _"haan"_ ("yes").
 
-> **Project status: Phase 0 (foundation) complete.** The database integrity model, configuration,
-> brand foundation and CI are built and tested. Customer screens, voice input, queries and
-> reminders are **not built yet**. See [docs/ROADMAP.md](docs/ROADMAP.md) for exactly what works today.
+> **Project status: Phase 1 complete.** Customer management, credit/payment/expense entries with
+> read-back confirmation, corrections and reversals, a dashboard, sign-in (Google + email code) and
+> a demo mode all work. **Voice input is not built yet** (Phase 2). See
+> [docs/ROADMAP.md](docs/ROADMAP.md) for exactly what works today.
 
 ## What BoloKhata will do (MVP scope)
 
@@ -46,9 +47,16 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. With no environment variables, the app runs with demo mode,
-rule-based NLU and browser speech. In Phase 0 the page shows the brand foundation and a **setup
-status** panel listing which integrations are configured.
+Open http://localhost:3000 and choose **Demo dekhein** (Try the demo). With no environment
+variables, only demo mode is available. `/status` lists which integrations are configured.
+
+### Two modes
+
+|         | **Demo** (`/demo`)                                                               | **Your ledger** (`/app`)                                            |
+| ------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Account | Not needed                                                                       | Google or email code                                                |
+| Data    | Sample data, stored only in this browser (Reset restores it)                     | Your Supabase database                                              |
+| Rules   | Same validation and confirmation rules, enforced by the TypeScript ledger engine | Enforced inside Postgres (RLS, validated functions, atomic commits) |
 
 ### Useful scripts
 
@@ -107,24 +115,40 @@ These steps need your own accounts. They are all free tier, and no payment is ne
 
 > Do **not** run anything from `supabase/tests/` against your project. Those files are test-only.
 
-### 2. Authentication (needed from Phase 1)
+### 2. Authentication
 
 In the Supabase dashboard, go to _Authentication_:
 
 - **URL configuration:** set _Site URL_ to your app URL. Add redirect URLs:
   `http://localhost:3000/**` and your deployed URL followed by `/**`.
-- **Email OTP:** the _Email_ provider is enabled by default. To send a 6-digit code instead of a
-  link, edit _Email Templates → Magic Link_ to include `{{ .Token }}`. ⚠️ Supabase's built-in email
-  sender is for testing only. It is heavily rate-limited, and it may only deliver to your project
-  team's addresses. Before outside evaluators can use email sign-in, configure custom SMTP under
-  _Authentication → SMTP Settings_ (several email providers have free tiers), or ask them to use
-  Google sign-in or demo mode.
+- **Email code sign-in:** BoloKhata asks for a 6-digit code. The code only appears in the email
+  if the _Magic Link_ template contains `{{ .Token }}`. Editing templates requires **custom SMTP**
+  (_Authentication → Emails → SMTP Settings_). A personal Gmail account with an app password works
+  for a demo: host `smtp.gmail.com`, port `465`, username and sender = your Gmail address,
+  password = the app password. Without custom SMTP, the default email contains a sign-in **link**
+  instead; BoloKhata accepts that too, as long as the link is opened in the same browser.
 - **Google sign-in:**
   1. In Google Cloud Console, create an OAuth client (_APIs & Services → Credentials → OAuth client
      ID → Web application_).
   2. Add the authorised redirect URI that Supabase shows on its Google provider page
      (`https://<project-ref>.supabase.co/auth/v1/callback`).
   3. Paste the client ID and secret into _Authentication → Providers → Google_.
+  4. While the Google app is in "Testing", add each person who should sign in as a test user.
+
+### 2b. Apply new migrations
+
+Each phase may add a migration in `supabase/migrations/`. Run each new file **once**, in
+filename order, in the SQL editor (or `npx supabase db push`). Phase 1 added
+`20261201000000_entry_history.sql`.
+
+### 2c. Check real mode
+
+1. `npm run dev`, open http://localhost:3000 and choose **Sign in karein**.
+2. Sign in with Google or an email code; you land on `/app` with an empty ledger.
+3. Tap **+**, record "Udhaar diya" of ₹500 to a new customer, confirm with **Haan, save karo**.
+4. Record "Paise mile" ₹200 from the same customer → the balance shows ₹300 "Lena hai".
+5. Open the payment in **Hisaab** → **Entry hatayein** → confirm → the balance returns to ₹500.
+6. In Supabase _Table Editor → ledger_entries_ you should see three rows (gave, got, reversal).
 
 ### 3. Optional: an LLM for better understanding
 
