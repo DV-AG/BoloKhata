@@ -1,16 +1,23 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+export interface SessionRefresh {
+  response: NextResponse;
+  /** Verified user id (JWT `sub`), or null when signed out / not configured. */
+  userId: string | null;
+  configured: boolean;
+}
+
 /**
  * Refreshes the Supabase auth session on each request so Server Components
  * always see a valid session. No-op when Supabase is not configured.
  */
-export async function refreshSupabaseSession(request: NextRequest): Promise<NextResponse> {
+export async function refreshSupabaseSession(request: NextRequest): Promise<SessionRefresh> {
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return response;
+  if (!url || !key) return { response, userId: null, configured: false };
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -29,6 +36,15 @@ export async function refreshSupabaseSession(request: NextRequest): Promise<Next
   });
 
   // Must run before the response is generated; validates and refreshes the token.
-  await supabase.auth.getClaims();
-  return response;
+  const { data } = await supabase.auth.getClaims();
+  const sub = data?.claims?.sub;
+  return { response, userId: typeof sub === "string" ? sub : null, configured: true };
+}
+
+/** Redirect while keeping any refreshed auth cookies. */
+export function redirectWithCookies(from: NextResponse, url: URL): NextResponse {
+  const redirect = NextResponse.redirect(url);
+  from.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+  redirect.headers.set("Cache-Control", "private, no-store");
+  return redirect;
 }

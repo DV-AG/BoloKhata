@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Mukta } from "next/font/google";
+import { LanguageProvider } from "@/components/i18n/language-provider";
+import { ToastProvider } from "@/components/ui/toast";
+import { getRequestLanguage } from "@/lib/i18n/server";
 import "./globals.css";
 
 // Both families cover Latin and Devanagari, so Hindi, English and Hinglish
@@ -28,10 +31,18 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await getRequestLanguage();
   return (
-    <html lang="hi-IN" className={`${baloo.variable} ${mukta.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html
+      lang={lang === "en" ? "en-IN" : "hi-IN"}
+      className={`${baloo.variable} ${mukta.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col">
+        <LanguageProvider initial={lang}>
+          <ToastProvider>{children}</ToastProvider>
+        </LanguageProvider>
+      </body>
     </html>
   );
 }

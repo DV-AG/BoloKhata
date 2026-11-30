@@ -33,25 +33,35 @@ model proven by tests.
 - [ ] _(manual)_ Create a Supabase project and apply the migration (see the README)
 - [ ] _(manual)_ Configure Google OAuth and email OTP in Supabase (see the README)
 
-## Phase 1: Functional ledger, customer management and dashboard
+## Phase 1: Functional ledger, customer management and dashboard ✅ (real mode pending the owner's check)
 
 **Outcome:** a user can sign in (or open demo mode), add customers, record credit, payments and
 expenses through forms with confirmation, and see correct balances. This is the base the voice
 pipeline will drive.
 
-- [ ] Typed database models + data-access layer (server-side, as the user)
-- [ ] Shared TypeScript validation mirroring the SQL rules (same limits, same error codes)
-- [ ] `POST /api/actions` (validate → `create_pending_action`), `POST /api/actions/:id/confirm`, `POST /api/actions/:id/cancel`
-- [ ] Auth: Google sign-in + email OTP pages, callback route, sign-out, protected routes in `proxy.ts`
-- [ ] Demo mode: TypeScript ledger engine + browser store + realistic seed data + "Demo" banner + reset
-- [ ] Demo engine parity tests (the same scenarios as the SQL suite)
-- [ ] App shell: mobile bottom navigation, header, demo/real indicator
-- [ ] Dashboard: total to collect, today's money in/out, expenses, top customers who owe, due reminders
-- [ ] Customers: list with search and balances, add/edit/archive, customer detail with ledger history
-- [ ] Manual entry forms (gave / got / expense) using the pending-action confirmation flow
-- [ ] Transaction history with reversal ("Undo") and correction flows
-- [ ] Components: AmountDisplay, BalanceBadge, LedgerRow, ConfirmationCard, EmptyState, Toast
-- [ ] Unit and DB tests updated; `npm run verify` passes
+- [x] Typed data-access layer (server-side, as the user); Supabase rows validated with Zod
+- [x] Shared TypeScript validation mirroring the SQL rules (same limits, same error codes)
+- [x] `POST /api/actions` (validate → `create_pending_action`), `POST /api/actions/:id/confirm`, `POST /api/actions/:id/cancel`, plus read APIs under `/api/ledger/*`
+- [x] Same-origin (CSRF) check on every state-changing API route
+- [x] Auth: Google sign-in + email OTP (6-digit code, with a magic-link fallback), callback route, sign-out, `/app/*` protected in `proxy.ts` and again in the layout
+- [x] Demo mode at `/demo`: TypeScript ledger engine + browser storage + realistic seed data + "Demo" banner + reset
+- [x] Demo engine parity tests (the same scenarios as the SQL suite)
+- [x] New migration `entry_history` view (with SQL tests)
+- [x] App shell: header, language switcher (Hinglish / हिंदी / English), demo banner, bottom navigation with a central "new entry" button
+- [x] Dashboard: total to collect, advances, today and this-month totals, payments due, who owes most, recent entries, quick actions
+- [x] Customers: search, balances, add/edit/archive (with a warning when money is still owed), detail page with history and due date
+- [x] Manual entry forms (gave / got / expense, new customer inline) using the pending-action confirmation flow
+- [x] History with filters; reversal ("Entry hatayein" and toast "Undo") and correction flows, both confirmed
+- [x] Components: Amount, BalanceBadge, EntryRow, ConfirmationCard, CustomerPicker, Sheet, Toast, EmptyState
+- [x] Unit and DB tests updated; `npm run verify` passes
+- [x] Browser walkthrough of demo mode (Playwright, 360px and 390px widths, no console errors)
+- [ ] _(manual)_ Apply migration `20261201000000_entry_history.sql` to your Supabase project
+- [ ] _(manual)_ Real-mode check against your Supabase project (README → "Check real mode"). Real
+      mode was verified here only with unit tests and signed-out route checks, because this cloud
+      environment cannot run Supabase.
+
+Known limits (accepted for the MVP): history screens load up to 500 entries (no pagination yet);
+demo data is per browser and not synchronised between tabs.
 
 ## Phase 2: End-to-end voice interaction, intent recognition and confirmation
 

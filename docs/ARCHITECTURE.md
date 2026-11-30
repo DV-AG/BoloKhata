@@ -122,6 +122,8 @@ Business dates use **IST** (`public.today_ist()`). Every table has RLS with `use
 
 - `active_entries`: entries that are not reversals and have not been reversed.
 - `party_balances`: `balance = Σ gave − Σ got` over active entries. A positive balance means the customer owes the user ("lena hai"); a negative balance is an advance.
+- `entry_history`: every entry with its customer name, whether it has been reversed, and (for
+  reversal rows) what was reversed. Used by history screens.
 - `reminder_overview`: the reminder state is **derived from the current balance**: `settled`, `overdue`, `due_today`, `upcoming` or `dismissed`, with `outstanding_paise = max(balance, 0)`. Partial payments, full payments and reversals therefore update reminders automatically, with no stored counters to drift.
 
 Ledger entry rules (CHECK constraints):
@@ -175,6 +177,21 @@ transcript ─► NLU ─► server validation ─► create_pending_action()  �
 
 These guarantees are covered by `supabase/tests/10_ledger_integrity.test.sql` (76 assertions),
 which runs in CI against a real PostgreSQL server.
+
+### API (real mode, Phase 1)
+
+| Route                                                               | Purpose                                                                                                                 |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/ledger/dashboard`                                         | Dashboard summary (computed by `computeDashboard` from view data)                                                       |
+| `GET/POST /api/ledger/parties`, `GET/PATCH /api/ledger/parties/:id` | Customers (customer details are not money and do not need confirmation)                                                 |
+| `GET /api/ledger/entries[?partyId=]`                                | History from `entry_history` (newest first, up to 500)                                                                  |
+| `POST /api/actions`                                                 | Validate, then `create_pending_action` (service role, verified user id). Returns the stored draft and read-back context |
+| `POST /api/actions/:id/confirm` · `/cancel`                         | `commit_pending_action` / `cancel_pending_action` as the user                                                           |
+
+All state-changing routes check that the `Origin` header matches the host (CSRF defence).
+Pages: `/` landing, `/login`, `/demo/*` (demo mode), `/app/*` (signed-in), `/status`.
+Both modes render the same screens through one `LedgerClient` interface
+(`src/lib/ledger/contracts.ts`), backed by the API (real) or the in-browser engine (demo).
 
 ## 7. Voice pipeline
 
