@@ -104,3 +104,32 @@ describe("toPublicCapabilities", () => {
     expect(pub).toMatchObject({ supabase: true, recording: true, nlu: "llm", serverStt: true });
   });
 });
+
+describe("Supabase URL normalisation", () => {
+  it.each([
+    ["https://abcd.supabase.co", "https://abcd.supabase.co", false],
+    ["https://abcd.supabase.co/", "https://abcd.supabase.co", false],
+    ["https://abcd.supabase.co/rest/v1/", "https://abcd.supabase.co", true],
+    ["https://abcd.supabase.co/auth/v1", "https://abcd.supabase.co", true],
+  ])("%s -> %s (extra path: %s)", async (raw, url, extra) => {
+    const { normalizeSupabaseUrl } = await import("@/lib/config/supabase-url");
+    expect(normalizeSupabaseUrl(raw)).toEqual({ url, hadExtraPath: extra });
+  });
+
+  it("uses the origin and warns when a path was pasted", () => {
+    const c = parseConfig({
+      ...SUPABASE,
+      NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co/rest/v1/",
+    });
+    expect(c.supabase.url).toBe("https://abc.supabase.co");
+    expect(c.warnings.join(" ")).toMatch(/no path such as \/rest\/v1/);
+  });
+});
+
+it("warns when the dashboard URL is pasted instead of the project URL", () => {
+  const c = parseConfig({
+    ...SUPABASE,
+    NEXT_PUBLIC_SUPABASE_URL: "https://supabase.com/dashboard/project/abcd",
+  });
+  expect(c.warnings.join(" ")).toMatch(/dashboard address/);
+});

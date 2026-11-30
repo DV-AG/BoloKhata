@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { normalizeSupabaseUrl } from "@/lib/config/supabase-url";
 
 export interface SessionRefresh {
   response: NextResponse;
@@ -15,7 +16,7 @@ export interface SessionRefresh {
 export async function refreshSupabaseSession(request: NextRequest): Promise<SessionRefresh> {
   let response = NextResponse.next({ request });
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL).url;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return { response, userId: null, configured: false };
 
