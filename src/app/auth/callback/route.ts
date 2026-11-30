@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { authReason } from "@/lib/auth/auth-reason";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,10 +11,20 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const next = safeNextPath(url.searchParams.get("next"));
-  const fail = () => NextResponse.redirect(new URL("/login?error=1", request.url));
+  const fail = (reason?: unknown) => {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("error", "1");
+    const why = authReason(reason);
+    if (why) login.searchParams.set("reason", why);
+    return NextResponse.redirect(login);
+  };
+
+  // Supabase / Google report problems as query parameters on the redirect.
+  const providerError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
+  if (providerError) return fail(providerError);
 
   const supabase = await getSupabaseServerClient();
-  if (!supabase) return fail();
+  if (!supabase) return fail("Supabase is not configured");
 
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
@@ -21,12 +32,12 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return fail();
+    if (error) return fail(error.message);
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (error) return fail();
+    if (error) return fail(error.message);
   } else {
-    return fail();
+    return fail("The sign-in link is missing its code");
   }
   return NextResponse.redirect(new URL(next, request.url));
 }

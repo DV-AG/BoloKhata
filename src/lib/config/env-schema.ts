@@ -10,6 +10,7 @@
  * (demo mode + rule-based NLU + browser speech need no keys at all).
  */
 import { z } from "zod";
+import { normalizeSupabaseUrl } from "./supabase-url";
 
 export const LLM_PROVIDERS = ["none", "anthropic", "openai-compatible"] as const;
 export type LlmProvider = (typeof LLM_PROVIDERS)[number];
@@ -116,6 +117,17 @@ export function parseConfig(source: Record<string, string | undefined>): AppConf
   const env = parsed.data;
   const warnings: string[] = [];
 
+  const supabaseUrl = normalizeSupabaseUrl(env.NEXT_PUBLIC_SUPABASE_URL);
+  if (supabaseUrl.url && /^https?:\/\/(www\.)?supabase\.com$/.test(supabaseUrl.url)) {
+    warnings.push(
+      "NEXT_PUBLIC_SUPABASE_URL looks like the Supabase dashboard address. Use the Project URL instead (https://<project-ref>.supabase.co).",
+    );
+  }
+  if (supabaseUrl.hadExtraPath) {
+    warnings.push(
+      `NEXT_PUBLIC_SUPABASE_URL should be just ${supabaseUrl.url} (no path such as /rest/v1). The extra part is being ignored; please fix .env.local.`,
+    );
+  }
   const supabaseEnabled = Boolean(
     env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
@@ -169,7 +181,7 @@ export function parseConfig(source: Record<string, string | undefined>): AppConf
     siteUrl: env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
     supabase: {
       enabled: supabaseEnabled,
-      url: supabaseEnabled ? env.NEXT_PUBLIC_SUPABASE_URL : undefined,
+      url: supabaseEnabled ? supabaseUrl.url : undefined,
       publishableKey: supabaseEnabled ? env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : undefined,
       adminEnabled,
       secretKey: adminEnabled ? env.SUPABASE_SECRET_KEY : undefined,

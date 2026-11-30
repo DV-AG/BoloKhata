@@ -55,6 +55,16 @@ an **empty, disposable** database. Never run it against Supabase.
 10. Keep the TS limits (`MAX_ENTRY_PAISE`, categories, allowed fields) in sync with the SQL
     migration. Change both together, with tests.
 
+## Voice / NLU rules
+
+- The rule-based parser (`src/lib/nlu`) must keep working with no API keys; the LLM is optional.
+- `tests/unit/nlu-golden.test.ts` must stay green. Add a golden case for every phrasing bug fixed.
+- Amounts are always produced by the deterministic number parser. LLM output is cross-checked
+  against the transcript and the rule parser; on disagreement, ask the user.
+- Voice never writes data directly: it produces an `ActionInput` that goes through
+  `/api/actions` → `create_pending_action` → read-back → `commit_pending_action`.
+- Never log or store transcripts or audio.
+
 ## Database rules
 
 - The schema lives only in `supabase/migrations/*.sql` (timestamped, never edited once shared;

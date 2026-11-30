@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { buttonClass } from "@/components/ui/button";
+import { authReason } from "@/lib/auth/auth-reason";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getServerConfig } from "@/lib/config/server-config";
 import { translatorFor } from "@/lib/i18n/messages";
@@ -16,6 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = safeNextPath(typeof params.next === "string" ? params.next : null);
   const failed = params.error !== undefined;
+  const reason = authReason(typeof params.reason === "string" ? params.reason : null);
   const config = getServerConfig();
   const t = translatorFor(await getRequestLanguage());
 
@@ -30,7 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <section className="flex flex-col gap-6 rounded-[var(--radius-card)] bg-surface p-6 shadow-[var(--shadow-card)]">
         <h1 className="font-display text-3xl font-bold">{t("auth.title")}</h1>
         {config.supabase.enabled ? (
-          <LoginForm next={next} initialError={failed} />
+          <LoginForm next={next} initialError={failed} initialReason={reason} />
         ) : (
           <div className="flex flex-col gap-4">
             <p>{t("auth.notConfigured")}</p>

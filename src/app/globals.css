@@ -83,3 +83,54 @@ dialog.sheet[open] {
 .toast-in {
   animation: sheet-up 200ms ease-out;
 }
+
+/* Voice: listening pulse + thinking dots (disabled by prefers-reduced-motion). */
+.mic-pulse::before,
+.mic-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-marigold);
+  opacity: 0.35;
+  animation: mic-ring 1.6s ease-out infinite;
+}
+.mic-pulse::after {
+  animation-delay: 0.8s;
+}
+@keyframes mic-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+.thinking-dots span {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0 0.12rem;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: dot 1s ease-in-out infinite;
+}
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}

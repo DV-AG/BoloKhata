@@ -209,3 +209,14 @@ describe("proposeAction (real mode)", () => {
     ).rejects.toMatchObject({ code: "party_not_found" });
   });
 });
+
+describe("authReason", () => {
+  it("cleans and caps Supabase messages", async () => {
+    const { authReason } = await import("@/lib/auth/auth-reason");
+    expect(authReason("Token has expired or is invalid")).toBe("Token has expired or is invalid");
+    expect(authReason("<b>x</b>")).toBe("bx/b");
+    expect(authReason("a".repeat(500))).toHaveLength(160);
+    expect(authReason(null)).toBeNull();
+    expect(authReason("   ")).toBeNull();
+  });
+});

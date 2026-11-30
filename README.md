@@ -6,10 +6,28 @@ BoloKhata is a voice-first, multilingual financial assistant for Indian shopkeep
 micro-business owners. You say _"Ramesh ko dhai hazaar udhaar diye"_ ("I gave Ramesh ₹2,500 on
 credit") and BoloKhata reads it back. It records the entry only when you say _"haan"_ ("yes").
 
-> **Project status: Phase 1 complete.** Customer management, credit/payment/expense entries with
-> read-back confirmation, corrections and reversals, a dashboard, sign-in (Google + email code) and
-> a demo mode all work. **Voice input is not built yet** (Phase 2). See
-> [docs/ROADMAP.md](docs/ROADMAP.md) for exactly what works today.
+> **Project status: Phase 2 complete.** Voice entry works in Hinglish, Hindi and English, with
+> clarifying questions, spoken corrections and read-back confirmation, plus everything from Phase
+> 1 (customers, entries, corrections, dashboard, sign-in, demo mode). Spoken _questions_ and
+> reminders arrive in Phase 3. See [docs/ROADMAP.md](docs/ROADMAP.md) for exactly what works today.
+
+## Using voice
+
+- Tap the **mic** in the bottom bar or on the dashboard and speak naturally, for example:
+  - "Ramesh ko dhai hazaar udhaar diye" (you gave Ramesh ₹2,500 on credit)
+  - "सुनीता से पाँच सौ मिले" (you received ₹500 from Sunita)
+  - "Gupta ji ne 1200 UPI se bheje" (Gupta ji sent ₹1,200 by UPI)
+  - "auto ka kharcha 250" (₹250 spent on auto fare)
+  - "pichhli entry hatao" (remove the last entry)
+- BoloKhata reads the entry back and waits. Say **"haan"** (yes) to save or **"nahi"** (no) to
+  drop it, or say a correction such as "500 nahi 600" or "Sunita ko".
+- If something is unclear (who, how much, given or received, which _kal_), it asks, and you can
+  answer by voice or tap.
+- **Browsers:** voice works in Chrome and Edge, including Android Chrome. In other browsers, or
+  without a microphone, type the same sentence into the box under the mic.
+- **Privacy:** in Chrome, speech is converted to text by Google's servers. BoloKhata never stores
+  audio.
+- Dictation tools that type into text boxes (for example Wispr Flow) also work with the typed box.
 
 ## What BoloKhata will do (MVP scope)
 
@@ -121,12 +139,14 @@ In the Supabase dashboard, go to _Authentication_:
 
 - **URL configuration:** set _Site URL_ to your app URL. Add redirect URLs:
   `http://localhost:3000/**` and your deployed URL followed by `/**`.
-- **Email code sign-in:** BoloKhata asks for a 6-digit code. The code only appears in the email
-  if the _Magic Link_ template contains `{{ .Token }}`. Editing templates requires **custom SMTP**
-  (_Authentication → Emails → SMTP Settings_). A personal Gmail account with an app password works
-  for a demo: host `smtp.gmail.com`, port `465`, username and sender = your Gmail address,
-  password = the app password. Without custom SMTP, the default email contains a sign-in **link**
-  instead; BoloKhata accepts that too, as long as the link is opened in the same browser.
+- **Email code sign-in:** BoloKhata asks for a 6-digit code. Supabase uses **two** email
+  templates for this: _Confirm signup_ for someone's **first** sign-in, and _Magic Link_ after
+  that. Add `{{ .Token }}` to **both**, otherwise first-time users receive a link instead of a code.
+  Editing templates requires **custom SMTP** (_Authentication → Emails → SMTP Settings_). A personal
+  Gmail account with an app password works for a demo: host `smtp.gmail.com`, port `465`, username
+  and sender = your Gmail address, password = the app password. Without custom SMTP, emails contain
+  a sign-in **link**; BoloKhata accepts that too, as long as the link is opened in the same browser.
+- **If sign-in fails,** the login page now shows Supabase's own reason under the error message.
 - **Google sign-in:**
   1. In Google Cloud Console, create an OAuth client (_APIs & Services → Credentials → OAuth client
      ID → Web application_).
