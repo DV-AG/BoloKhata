@@ -193,53 +193,65 @@ Pages: `/` landing, `/login`, `/demo/*` (demo mode), `/app/*` (signed-in), `/sta
 Both modes render the same screens through one `LedgerClient` interface
 (`src/lib/ledger/contracts.ts`), backed by the API (real) or the in-browser engine (demo).
 
-## 7. Voice pipeline
+## 7. Voice pipeline (implemented in Phase 2)
 
 ```
-tap mic ─► permission check ─► SpeechRecognition (hi-IN; interim text shown live)
-        ─► final transcript + alternatives ─► normalise (Devanagari digits, fillers, honorifics)
-        ─► pending confirmation open? → yes/no/correction keywords (no NLU call)
-        ─► NLU ─► cross-check ─► clarify | confirm | answer ─► speechSynthesis + on-screen card
+tap mic ─► SpeechRecognition (hi-IN / en-IN; interim text shown live; up to 3 alternatives)
+        ─► understand: rule-based parser in the browser (always)
+                       └─ real mode + LLM configured: POST /api/nlu (server) → cross-checked → or rules
+        ─► planner (browser, pure): clarify | propose | confirm | cancel | say
+        ─► propose = client.proposeAction() → /api/actions → create_pending_action (SQL re-validates)
+        ─► read-back card + speechSynthesis → listen again for "haan" / "nahi" / a correction
+        ─► "haan" = client.confirmAction() → commit_pending_action (atomic, idempotent)
 ```
 
-- **Adapters:** `SpeechInput` (`browser` now, `sarvam` later through `/api/stt`) and
-  `SpeechOutput` (`speechSynthesis`; cloud TTS later). Each provider reports its capabilities, so
-  the UI can offer typed input when voice is not available.
-- **Microphone handling:** permission states (prompt, granted, denied) are explained in plain
-  language with recovery steps. Push-to-talk only, so the microphone is never always on.
-- **NLU interface:** `interpret(transcript, context) → Interpretation` (Zod-validated).
-  - **Rule-based parser (always available, free):** intent keywords in Hindi, English and
-    Hinglish; a deterministic Indian number parser (sau, hazaar, lakh, dedh, dhai, sava, saade,
-    paune, "1.5k", "2,50,000", Devanagari digits); a relative date parser; customer-name
-    extraction.
-  - **LLM provider (optional):** `anthropic` or `openai-compatible`, with model and key from env.
-    Structured JSON output that must include the raw `amount_text` and `party_mention` spans.
-- **Cross-checks (applied to LLM output):**
-  - the amount span must occur in the transcript, and the deterministic parser must agree with
-    the LLM's number;
-  - the customer mention must occur in the transcript.
+| Module                                    | Role                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `src/lib/voice/speech-input.ts`           | Web Speech API adapter, error mapping, permission state                                |
+| `src/lib/voice/speech-output.ts`          | speechSynthesis adapter; picks a Hindi voice or stays silent                           |
+| `src/lib/nlu/transliterate.ts`, `text.ts` | Devanagari → Latin (with schwa deletion), tokenising, phonetic keys                    |
+| `src/lib/nlu/numbers.ts`                  | Deterministic Indian number parser                                                     |
+| `src/lib/nlu/dates.ts`                    | Relative dates; "kal" resolved by tense or reported as ambiguous                       |
+| `src/lib/nlu/rules.ts`                    | Rule-based interpretation (intent, direction, amount, customer, dates, category, mode) |
+| `src/lib/nlu/resolve.ts`                  | Cross-script fuzzy customer matching                                                   |
+| `src/lib/nlu/planner.ts`                  | Dialogue decisions, clarification slots, corrections, warnings                         |
+| `src/lib/nlu/llm/*` + `src/app/api/nlu`   | Optional LLM extraction (server only)                                                  |
+| `src/components/voice/*`                  | Conversation hook and voice sheet UI                                                   |
 
-  On any disagreement the app asks a clarifying question instead of guessing.
+**Why planning runs in the browser.** The planner only _suggests_ an action. Every write still
+goes through `/api/actions`. There, the server validates it and Postgres validates it again
+inside `create_pending_action`. The user then confirms it before `commit_pending_action` runs.
+A tampered browser can therefore do no more than a user filling in the form. Running the planner
+in the browser lets demo mode and real mode share one pipeline. It also means no paid API is
+needed for voice.
 
-- **Hinglish pitfalls handled explicitly:**
-  - _kal_ means both yesterday and tomorrow, so it is resolved by tense, or the app asks;
-  - the direction words (_diye / mile / jama / baaki / udhaar_) are matched explicitly;
-  - if the direction is unclear, the app asks "Aapne diye ya aapko mile?" ("Did you give it, or
-    did you get it?").
-- **Anomaly prompts:**
-  - amounts over ₹50,000;
-  - a payment larger than the customer's outstanding balance;
-  - a likely duplicate within 10 minutes.
+**LLM safety rules** (`src/lib/nlu/llm/schema.ts`):
+
+- The model must return the _exact words_ it used for the amount and the name.
+- The amount is re-parsed from those words by the deterministic parser.
+- Words that don't occur in the transcript are discarded.
+- If the LLM's amount disagrees with the rule parser's, the amount is dropped and the user is
+  asked.
+- Dates outside the allowed ranges are dropped.
+- Refusals, timeouts or invalid JSON fall back to the rules.
+- The sentence is wrapped as data, and the prompt tells the model to ignore instructions inside it.
+- Demo mode never calls an LLM.
+
+**Hinglish handling:**
+
+- _kal_ (yesterday or tomorrow) is resolved by verb tense or asked about.
+- Direction comes from postpositions and verbs: _ko … diye_ = credit given; _ne … diye_ /
+  _se … mile_ = payment received; _le gaya_ = credit given.
+- Honorifics are ignored when matching names.
+- _"Ramesh ko 200 ki chai di"_ is credit, but _"mistri ko 600 diye"_ is an expense.
 
 ## 8. Conversation state
 
 - **Client:** a typed state machine (`idle → listening → transcribing → thinking → clarifying |
 confirming | answering → speaking → idle`, plus `error`). Every voice state has a visible
   equivalent with buttons.
-- **Server:** stateless per request. The client sends a small context (last turns, active
-  customer id, the open pending action id). The server treats it as **untrusted hints**: customer
-  ids are re-checked under RLS, and the pending action is loaded from the database. Only the
-  pending action, which lives in Postgres, can change money data.
+- **Server:** stateless. Only the pending action, which lives in Postgres, can change money data,
+  and it is re-validated when it is created and again when it is committed.
 - **Filling missing details:** one missing detail is asked for at a time ("Kitne rupaye?", "How
   many rupees?"). After three failed attempts the app offers the pre-filled form.
 

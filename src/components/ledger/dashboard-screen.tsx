@@ -17,6 +17,8 @@ import {
   ReceiptIcon,
 } from "@/components/ui/icons";
 import { Amount } from "@/components/ui/money";
+import { useVoice } from "@/components/voice/voice-provider";
+import { MicIcon } from "@/components/ui/icons";
 import { useComposer } from "./entry-composer";
 import { EntryRow } from "./entry-row";
 import { EntrySheet } from "./entry-sheet";
@@ -34,6 +36,7 @@ export function DashboardScreen() {
   const { t, lang } = useI18n();
   const { basePath } = useLedger();
   const openComposer = useComposer();
+  const voice = useVoice();
   const { data, error, loading, reload } = useLedgerQuery((c) => c.getDashboard());
   const [selected, setSelected] = useState<EntryView | null>(null);
 
@@ -61,6 +64,20 @@ export function DashboardScreen() {
 
   return (
     <>
+      <button
+        type="button"
+        onClick={() => voice.open({ listen: true })}
+        className="flex items-center gap-4 rounded-[var(--radius-card)] bg-marigold-soft p-4 text-left ring-1 ring-marigold/40 transition-colors hover:bg-marigold/30"
+      >
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-md">
+          <MicIcon size={30} />
+        </span>
+        <span className="flex flex-col gap-0.5">
+          <span className="font-display text-xl font-semibold">{t("voice.title")}</span>
+          <span className="text-sm text-ink-muted">{t("voice.example")}</span>
+        </span>
+      </button>
+
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-1 bg-brand px-5 pb-5 pt-5 text-paper">
           <span className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-paper/80">

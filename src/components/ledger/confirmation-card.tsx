@@ -16,6 +16,7 @@ export function ConfirmationCard({
   onConfirm,
   onReject,
   error,
+  warnings = [],
 }: {
   description: ActionDescription;
   t: Translate;
@@ -23,6 +24,7 @@ export function ConfirmationCard({
   onConfirm: () => void;
   onReject: () => void;
   error?: string | null;
+  warnings?: string[];
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -44,6 +46,19 @@ export function ConfirmationCard({
           </dl>
         )}
       </div>
+
+      {warnings.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label="warnings">
+          {warnings.map((w) => (
+            <li
+              key={w}
+              className="flex items-start gap-2 rounded-2xl bg-owed-soft px-4 py-3 font-medium text-ink"
+            >
+              <span aria-hidden="true">⚠️</span> {w}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {error && (
         <p role="alert" className="rounded-2xl bg-owed-soft px-4 py-3 text-ink">

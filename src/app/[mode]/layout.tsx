@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { ComposerProvider } from "@/components/ledger/entry-composer";
 import { LedgerProvider } from "@/components/ledger/ledger-provider";
+import { VoiceProvider } from "@/components/voice/voice-provider";
 import { getServerConfig } from "@/lib/config/server-config";
 import { getSessionUser } from "@/lib/server/session";
 
@@ -20,7 +21,9 @@ export default async function ModeLayout({ children, params }: LayoutProps<"/[mo
     return (
       <LedgerProvider mode="real">
         <ComposerProvider>
-          <AppShell email={user.email}>{children}</AppShell>
+          <VoiceProvider serverNlu={config.llm.enabled}>
+            <AppShell email={user.email}>{children}</AppShell>
+          </VoiceProvider>
         </ComposerProvider>
       </LedgerProvider>
     );
@@ -31,7 +34,10 @@ export default async function ModeLayout({ children, params }: LayoutProps<"/[mo
     return (
       <LedgerProvider mode="demo">
         <ComposerProvider>
-          <AppShell>{children}</AppShell>
+          {/* Demo mode always uses the free rule-based parser (no paid API for anonymous visitors). */}
+          <VoiceProvider serverNlu={false}>
+            <AppShell>{children}</AppShell>
+          </VoiceProvider>
         </ComposerProvider>
       </LedgerProvider>
     );

@@ -63,32 +63,40 @@ pipeline will drive.
 Known limits (accepted for the MVP): history screens load up to 500 entries (no pagination yet);
 demo data is per browser and not synchronised between tabs.
 
-## Phase 2: End-to-end voice interaction, intent recognition and confirmation
+## Phase 2: End-to-end voice interaction, intent recognition and confirmation ✅
 
 **Outcome:** speak "Ramesh ko 500 rupaye udhaar diye" → hear and see the read-back → say "haan" →
 the entry is saved. Works in demo mode with no keys.
 
-- [ ] SpeechInput adapter (Web Speech API, `hi-IN` default, interim results, alternatives) + capability detection
-- [ ] Microphone permission handling (prompt / granted / denied / unsupported) with recovery guidance
-- [ ] SpeechOutput adapter (speechSynthesis, Hindi voice selection, fallback to text)
-- [ ] Indian number parser (sau, hazaar, lakh, crore, dedh, dhai, sava, saade, paune, "1.5k", digits, Devanagari digits)
-- [ ] Relative date parser (aaj, kal by tense, parson, agle hafte, "7 din mein", dates)
-- [ ] Rule-based NLU: intents, direction, amount, customer mention, due date, category
-- [ ] NLU interface + optional LLM providers (`anthropic`, `openai-compatible`) with timeout and fallback
-- [ ] Cross-checks, customer resolution (fuzzy + aliases), clarification questions, anomaly prompts
-- [ ] Confirm / deny / correct by voice ("haan", "nahi", "500 nahi 600")
-- [ ] Conversation state machine + UI: big mic button, listening and processing animations, live transcript, conversation feed
-- [ ] Typed-input fallback through the same pipeline
-- [ ] `POST /api/converse` (auth, rate limit, NLU, validation, pending action)
-- [ ] Golden utterance set (≥ 150 Hindi/English/Hinglish cases) passing the accuracy targets with rule-based NLU
-- [ ] `npm run verify` passes
+- [x] SpeechInput adapter (Web Speech API, `hi-IN` for Hinglish/Hindi, `en-IN` for English, interim results, up to 3 alternatives) + capability detection
+- [x] Microphone errors (permission denied / no speech / no mic / network / unsupported browser) with plain-language recovery guidance
+- [x] SpeechOutput adapter (speechSynthesis, Hindi voice selection, silent text-only fallback when no Hindi voice)
+- [x] Indian number parser (sau, hazaar, lakh, crore, dedh, dhai, sava, saade, paune, "1.5k", digits, Devanagari digits and words)
+- [x] Relative date parser (aaj, kal resolved by tense or asked, parso, "N din pehle/mein", agle hafte/mahine, "15 tareekh", "15 december", weekdays)
+- [x] Devanagari → Latin transliteration with Hindi schwa deletion, tolerant phonetic keys
+- [x] Rule-based NLU: intents, direction, amount, customer mention, due date, category, payment mode, corrections
+- [x] NLU interface + optional LLM providers (`anthropic`, `openai-compatible`) with timeout, schema validation, cross-checks and rule-based fallback (tested with mocks only; no live API was called)
+- [x] Customer resolution (cross-script fuzzy matching, honorifics), clarification questions with tap options, anomaly warnings (large amount, overpayment, likely duplicate)
+- [x] Confirm / deny / correct by voice ("haan", "nahi", "500 nahi 600", "Sunita ko", "mile the"); hands-free loop (listens again after asking)
+- [x] Voice UI: mic in the bottom navigation and on the dashboard, listening/thinking animations, live transcript, conversation feed, read-back card with warnings
+- [x] Typed-input fallback through the same pipeline
+- [x] `POST /api/nlu` (auth, same-origin, daily limit, LLM + cross-check, rules fallback). Design change: planning runs in the browser and every write still goes through `/api/actions` + `commit_pending_action`, so no `/api/converse` was needed
+- [x] Golden utterance set: 181 cases (132 hand-written + 49 generated), 100% passing with rule-based NLU
+- [x] Planner unit tests; browser walkthrough with faked speech APIs (`tests/e2e/manual/voice-flow.cjs`)
+- [x] `npm run verify` passes
+- [ ] _(manual)_ Try voice on a real phone (Android Chrome) and report phrases that are misunderstood
+
+Known limits: the golden set was written by the developers and the rules were tuned against it, so
+real-world accuracy (accents, noise, unusual phrasing) is not yet measured. Browser speech
+recognition quality varies by device and is not under BoloKhata's control. Spoken questions
+("kitna baaki hai?") get an honest "coming in the next update" reply until Phase 3.
 
 ## Phase 3: Financial queries, reminders and WhatsApp
 
 **Outcome:** ask "Ramesh ka kitna baaki hai?" ("how much does Ramesh owe?") and hear the right
 answer; set deadlines; send polite WhatsApp reminders.
 
-- [ ] Voice queries: customer balance, today/week totals, who owes most, overdue list, recent entries
+- [ ] Voice queries (the NLU already detects them): customer balance, today/week totals, who owes most, overdue list, recent entries
 - [ ] Answer templates (hi / en / hinglish); numbers only from the database
 - [ ] Due dates by voice and form; reminder list with derived states (overdue / due today / upcoming / settled)
 - [ ] WhatsApp reminder message generator (localised, optional UPI link) + `wa.me` deep link
@@ -104,7 +112,7 @@ answer; set deadlines; send polite WhatsApp reminders.
 - [ ] Accessibility audit (axe + manual screen reader pass), 200% text zoom, colour-independent states
 - [ ] Visual polish, motion, empty and error states; Hindi copy review
 - [ ] Nonce-based Content-Security-Policy
-- [ ] NLU daily rate limit enforced
+- [ ] NLU daily rate limit in a shared store (Phase 2 has a per-instance in-memory limit)
 - [ ] Deployment guide verified on Vercel Hobby + Supabase Free _(manual: owner's accounts)_
 - [ ] Demo script for evaluators
 - [ ] Known-limitations section updated with measured results

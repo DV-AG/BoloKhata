@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { useI18n } from "@/components/i18n/language-provider";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { useComposer } from "@/components/ledger/entry-composer";
 import { useLedger } from "@/components/ledger/ledger-provider";
-import { HomeIcon, ListIcon, LogOutIcon, PlusIcon, UsersIcon } from "@/components/ui/icons";
+import { useVoice } from "@/components/voice/voice-provider";
+import { HomeIcon, ListIcon, LogOutIcon, MicIcon, UsersIcon } from "@/components/ui/icons";
 
 export function AppShell({ children, email }: { children: ReactNode; email?: string | null }) {
   const { t } = useI18n();
   const { mode, basePath, resetDemo } = useLedger();
-  const openComposer = useComposer();
+  const voice = useVoice();
   const pathname = usePathname();
 
   const nav = [
@@ -87,11 +87,12 @@ export function AppShell({ children, email }: { children: ReactNode; email?: str
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => openComposer({ type: "new" })}
-              className="-mt-6 mb-2 flex size-16 flex-col items-center justify-center rounded-full bg-marigold text-ink shadow-lg ring-4 ring-paper transition-transform hover:scale-105"
-              aria-label={t("form.titleNew")}
+              onClick={() => voice.open({ listen: true })}
+              className="-mt-7 mb-1 flex size-[4.5rem] flex-col items-center justify-center rounded-full bg-marigold text-ink shadow-lg ring-4 ring-paper transition-transform hover:scale-105"
+              aria-label={t("voice.title")}
             >
-              <PlusIcon size={28} />
+              <MicIcon size={30} />
+              <span className="text-[0.7rem] font-bold leading-none">{t("nav.speak")}</span>
             </button>
           </div>
           <NavLink {...nav[2]!} active={isActive(nav[2]!.href)} />
