@@ -117,6 +117,14 @@ answer; set deadlines; send polite WhatsApp reminders.
 - [ ] Demo script for evaluators
 - [ ] Known-limitations section updated with measured results
 
+## Agent skill package ✅
+
+- [x] `skills/bolokhata/`: self-contained agent skill (SKILL.md, references, bundled zero-dependency CLI with a local JSON ledger)
+- [x] Same engine as the app: confirmed drafts, append-only history, deterministic Indian-number parser, Hinglish conversation planner
+- [x] Extras available in the skill before the app: balance and summary questions, a reminders list, WhatsApp reminder text with `wa.me` and UPI links (prepared, never sent), CSV export
+- [x] Tests: bundled CLI end to end (`tests/unit/skill-cli.test.ts`), stale-bundle check in `verify`, run from an isolated unzipped copy
+- [ ] _(owner)_ Choose a licence and publish on the marketplace
+
 ## Deferred (post-MVP)
 
 Supplier payables · automated WhatsApp (Cloud API) · Sarvam STT/TTS integration · advanced

@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Standalone Node scripts run by hand (see tests/e2e/manual/README.md).
     "tests/e2e/manual/**",
+    // Generated, bundled agent skill (source: skill-src/).
+    "skills/bolokhata/scripts/**",
+    "dist/**",
   ]),
 ]);
 

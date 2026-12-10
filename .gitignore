@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local database test clusters
 /.db-test/
+
+# packaged skill zips
+/dist/

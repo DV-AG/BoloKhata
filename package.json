@@ -13,7 +13,10 @@
     "test:db": "bash scripts/db-test.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:db && npm run build"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run check:skill && npm run test && npm run test:db && npm run build",
+    "build:skill": "node scripts/build-skill.mjs",
+    "check:skill": "node scripts/build-skill.mjs --check",
+    "package:skill": "node scripts/build-skill.mjs && rm -f dist/bolokhata-skill.zip && mkdir -p dist && cd skills && zip -rqX ../dist/bolokhata-skill.zip bolokhata -x \"*/bolokhata-data/*\" \"*.DS_Store\" && cd .. && echo dist/bolokhata-skill.zip"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
@@ -30,6 +33,7 @@
     "@types/node": "22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prettier": "3.10.0",

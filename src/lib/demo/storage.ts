@@ -76,6 +76,9 @@ const stateSchema = z.object({
   }),
 });
 
+/** Schema of a whole ledger state (also used by the BoloKhata agent skill). */
+export const ledgerStateSchema = stateSchema.shape.state;
+
 export interface StoredDemo {
   version: 1;
   seededOn: string;

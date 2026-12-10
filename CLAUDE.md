@@ -65,6 +65,12 @@ an **empty, disposable** database. Never run it against Supabase.
   `/api/actions` → `create_pending_action` → read-back → `commit_pending_action`.
 - Never log or store transcripts or audio.
 
+## Agent skill rules
+
+- `skills/bolokhata/` must stay self-contained: at runtime it uses only its own files and Node built-ins.
+- `skills/bolokhata/scripts/bolokhata.mjs` is generated: never edit it by hand. Change `skill-src/cli.ts` (or the shared `src/lib` code), then run `npm run build:skill`. `npm run verify` fails if the bundle is stale.
+- The skill follows the same financial rules as the app: drafts need explicit confirmation, history is append-only, and amounts come from the deterministic parser.
+
 ## Database rules
 
 - The schema lives only in `supabase/migrations/*.sql` (timestamped, never edited once shared;

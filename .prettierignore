@@ -5,3 +5,5 @@ package-lock.json
 next-env.d.ts
 .db-test
 *.sql
+skills/bolokhata/scripts/bolokhata.mjs
+dist

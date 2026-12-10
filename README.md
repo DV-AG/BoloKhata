@@ -208,6 +208,23 @@ See [docs/ARCHITECTURE.md §13](docs/ARCHITECTURE.md#13-deployment-free-tier) fo
 - Ledger entries can never be updated or deleted; mistakes are reversed with a new entry.
 - Balances are always calculated from the ledger, never stored.
 
+## Agent skill (`skills/bolokhata/`)
+
+`skills/bolokhata/` is a **self-contained agent skill**: BoloKhata as a conversation with an AI agent, with no server or account. It contains:
+
+- `SKILL.md`, the instructions for the agent;
+- reference docs;
+- one bundled script, `scripts/bolokhata.mjs` (Node.js 18+, no dependencies), which keeps a local ledger file using the same ledger engine and Hinglish parser as the app.
+
+| Command                                                | What it does                                                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `npm run build:skill`                                  | Rebuild the bundle from `skill-src/cli.ts` (run after changing `src/lib/domain` or `src/lib/nlu`) |
+| `npm run check:skill`                                  | Fail if the committed bundle is out of date (part of `npm run verify`)                            |
+| `npm run package:skill`                                | Create `dist/bolokhata-skill.zip` for upload to a skills marketplace                              |
+| `node skills/bolokhata/scripts/bolokhata.mjs selftest` | Check the skill works in the current environment                                                  |
+
+The skill folder does not use anything outside itself at runtime. `tests/unit/skill-cli.test.ts` runs the bundled script end to end.
+
 ## Contributing / AI agents
 
 Project rules and coding standards are in [CLAUDE.md](CLAUDE.md).
